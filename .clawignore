@@ -1,0 +1,19 @@
+# Exclude from skill bundle when publishing to ClawHub / OpenClaw
+# (prevents secrets and dev-only files from being included)
+
+.env
+.env.*
+!.env.example
+config/.env
+*.local.yaml
+*.local.yml
+.git/
+.gitignore
+*.log
+tmp/
+temp/
+.cache/
+.DS_Store
+.idea/
+.vscode/
+*.md.bak

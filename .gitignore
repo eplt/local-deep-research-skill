@@ -1,0 +1,31 @@
+# Local env and secrets — never commit credentials
+.env
+.env.local
+.env.*.local
+*.env
+
+# LDR user config (may contain LDR_SERVICE_USER, LDR_SERVICE_PASSWORD)
+config/.env
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.idea/
+.vscode/
+*.sublime-*
+
+# Logs and temp
+*.log
+tmp/
+temp/
+.cache/
+
+# Optional local overrides (if you add them)
+local.conf
+*.local.yaml
+*.local.yml
