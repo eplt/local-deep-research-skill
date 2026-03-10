@@ -6,6 +6,14 @@
 
 ---
 
+## About this skill
+
+This repository is the **OpenClaw / ClawHub skill** that lets your OpenClaw agent use a **local** [Local Deep Research (LDR)](https://github.com/LearningCircuit/local-deep-research) installation. You need LDR running on your machine (or a host you control) for the skill to work.
+
+**LDR** is the AI-powered research backend: it performs deep, iterative research using LLMs and search engines, with proper citations. It runs locally (Docker, pip, or from source), typically on **port 5000**, and can use Ollama, SearXNG, and other components as described in the [LDR documentation](https://github.com/LearningCircuit/local-deep-research). Install and run LDR first (e.g. via [Docker](https://github.com/LearningCircuit/local-deep-research#option-1-docker) or [Docker Compose](https://github.com/LearningCircuit/local-deep-research#option-2-docker-compose-recommended)), then install this skill so OpenClaw can start research jobs, poll status, and fetch reports from your LDR instance.
+
+---
+
 ## Before installing
 
 - **Required**: `curl` and `jq` must be installed. The skill declares these in its manifest (`requires.bins`).
@@ -103,7 +111,7 @@ See **SKILL.md** for input/output schemas and orchestration patterns.
 ## Project layout
 
 ```
-local-deep-research/
+local-deep-research-skill/
 ├── README.md           # This file
 ├── SKILL.md            # OpenClaw skill instructions (entry point)
 ├── env.example         # Example env vars (no secrets)
@@ -142,6 +150,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Links
 
+- [Local Deep Research (LDR)](https://github.com/LearningCircuit/local-deep-research) — The backend service this skill talks to (install on your machine, port 5000).
 - [ClawHub](https://clawhub.ai/) — OpenClaw skill registry  
 - [OpenClaw](https://docs.openclaw.ai/) — Documentation
 
