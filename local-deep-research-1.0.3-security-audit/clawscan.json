@@ -1,0 +1,40 @@
+{
+  "checkedAt": 1797957294831,
+  "confidence": "high",
+  "dimensions": [
+    {
+      "detail": "Status: ok. The findings do not indicate behavior inconsistent with the skill’s apparent purpose, and the scanner did not report instruction hijacking or persistent memory changes.",
+      "label": "Purpose & Capability",
+      "name": "purpose_capability",
+      "rating": "ok"
+    },
+    {
+      "detail": "Status: ok. No instruction hijacking was reported, though the scanner noted that the skill has no declared tool scope despite detecting network and shell capabilities.",
+      "label": "Instruction Scope",
+      "name": "instruction_scope",
+      "rating": "ok"
+    },
+    {
+      "detail": "Status: note. No specific installer risk was reported, but the overall artifact scan was partial, so this dimension has limited assurance.",
+      "label": "Install Mechanism",
+      "name": "install_mechanism",
+      "rating": "note"
+    },
+    {
+      "detail": "Status: concern. The script allows plaintext HTTP to private network hosts; scanners warn that a network intermediary could capture credentials or session cookies and view or alter research requests.",
+      "label": "Credentials",
+      "name": "environment_proportionality",
+      "rating": "concern"
+    },
+    {
+      "detail": "Status: ok. Credential-related matches were reviewed and disagreed with as privilege escalation; the reported examples describe local configuration and credentials for the configured service. No persistence behavior was reported.",
+      "label": "Persistence & Privilege",
+      "name": "persistence_privilege",
+      "rating": "ok"
+    }
+  ],
+  "guidance": "Consider the network risk before installing. If you proceed, use verified HTTPS for non-loopback services and review the shell script, which the scanner could not fully analyze. The scanner’s verdict is suspicious (Review), not a claim that the author acted maliciously.",
+  "status": "suspicious",
+  "summary": "ClawScan rates this skill suspicious because its script may send credentials and research data over unencrypted connections to private network services, and part of the script analysis was incomplete.",
+  "verdict": "suspicious"
+}

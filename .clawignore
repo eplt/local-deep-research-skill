@@ -17,3 +17,7 @@ temp/
 .idea/
 .vscode/
 *.md.bak
+
+# Security audit exports (review artifacts, not part of the skill bundle)
+*-security-audit/
+*-security-audit/**

@@ -15,7 +15,7 @@ LDR uses **form-based login with a CSRF token**; it does **not** use HTTP Basic 
 2. **POST** the login form with `username`, `password`, and the CSRF token (typically `application/x-www-form-urlencoded`).
 3. Use the resulting login cookie for subsequent requests. For state-changing **POST** requests (e.g. `/research/api/start`), include the CSRF token in a header (e.g. `X-CSRFToken`) if the server expects it.
 
-The skill script keeps this auth state only in a temporary cookie jar for the duration of its run and deletes it on exit. Credentials are for **your LDR instance only** and must be provided via environment variables or a local `.env` file (never in committed config). All requests, including login, stay on the origin configured in `LDR_BASE_URL`. The skill script implements this flow automatically.
+The skill script keeps this auth state only in a temporary cookie jar for the duration of its run and deletes it on exit. Credentials are for **your LDR instance only** and must be provided via environment variables (never in committed config). All requests, including login, stay on the origin configured in `LDR_BASE_URL`. The skill script implements this flow automatically.
 
 | Env var | Purpose |
 |--------|---------|

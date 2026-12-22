@@ -1,8 +1,13 @@
 ---
 name: local-deep-research
 description: Multi-cycle deep research through the user's own self-hosted LDR (Local Deep Research) web service. Use only when the user explicitly wants research run through their local LDR instance, e.g. "deep research [topic] via LDR", "run an LDR job on [topic]", "literature review using my local LDR", or "detailed cited report via local deep research". Requires a user-controlled LDR service at LDR_BASE_URL. Do NOT use for simple web lookups, quick factual questions, brief summaries, or research that does not need the local LDR service.
-version: 1.0.3
+version: 1.0.4
 homepage: https://github.com/eplt/local-deep-research-skill
+allowed-tools:
+  - Bash
+permissions:
+  - shell
+  - network
 metadata:
   openclaw:
     emoji: "🔬"
@@ -27,11 +32,10 @@ This skill interfaces with a locally-hosted LDR (Local Deep Research) service to
 
 ## What to consider before installing
 
-- **Single pinned endpoint**: All requests go only to the origin of `LDR_BASE_URL` (default `http://127.0.0.1:5000`). `LDR_LOGIN_URL` is rejected unless it has the *same origin* (scheme + host + port), redirects are never followed, and plaintext `http://` is refused for non-loopback/private hosts (use `https://` for remote instances). Only point it at an LDR instance you control.
+- **Single pinned endpoint, HTTPS outside loopback**: All requests go only to the origin of `LDR_BASE_URL` (default `http://127.0.0.1:5000`). `LDR_LOGIN_URL` is rejected unless it has the *same origin* (scheme + host + port) and redirects are never followed. Plaintext `http://` is accepted **only for a verified loopback address** (`127.0.0.0/8`, `::1`, `localhost`); everything else — including private LAN hosts — must use `https://` with normal certificate verification. `LDR_ALLOW_INSECURE_HTTP=1` is an explicit, warned development override. Only point it at an LDR instance you control.
 - **Required binaries**: Ensure `curl` and `jq` are installed on the host where the skill runs.
-- **Credentials**: If your LDR instance requires login, set `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) via environment variables or a local `.env` file only. Use a dedicated, low-privilege LDR account (e.g. `openclaw_service`). Do not store secrets in committed config or in the skill directory.
-- **Config file (never executed)**: If `~/.config/local_deep_research/config/.env` (or `$LDR_CONFIG_DIR/.env`) exists, the script reads it as plain data — only simple `LDR_*=value` assignments are accepted; shell code in the file cannot run. Still keep it private and free of unrelated secrets.
-- **Ephemeral auth**: The script performs a form-based login (username/password + CSRF token) to obtain a short-lived login token. The cookie jar is a temp file deleted when the script exits; no auth state is written to disk beyond that temp file. The full script is included at `scripts/ldr-research.sh` — read it before use, and run it in an isolated environment (container/VM) with network restricted to your LDR host if you want extra assurance.
+- **Credentials**: If your LDR instance requires login, set `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) via **environment variables only** (e.g. exported in your shell or provided by the OpenClaw runtime). The script reads no config files and never writes secrets to disk. Use a dedicated, low-privilege LDR account (e.g. `openclaw_service`).
+- **Ephemeral auth**: The script performs a form-based login (username/password + CSRF token) to obtain a short-lived login token. The cookie jar is a temp file deleted when the script exits; no auth state persists after the run. The full script is included at `scripts/ldr-research.sh` — read it before use, and run it in an isolated environment (container/VM) with network restricted to your LDR host if you want extra assurance.
 
 ## Configuration
 
@@ -39,14 +43,13 @@ This skill interfaces with a locally-hosted LDR (Local Deep Research) service to
 
 LDR uses form-based login with a CSRF token (not HTTP Basic Auth). The script GETs the login page, POSTs credentials once to your LDR origin, and carries the returned short-lived login token on API calls during that run only. Username and password are sent **only** to the origin in `LDR_BASE_URL` — never to ClawHub, GitHub, or any other server, and never re-sent on redirects (redirects are not followed).
 
-**Do not** put credentials in skill config or committed files. Use **environment variables or a local `.env` file** only (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`, or `LDR_USERNAME`/`LDR_PASSWORD`). Use a dedicated LDR user (e.g. `openclaw_service`) for this skill.
+**Do not** put credentials in skill config or committed files. Set them via **environment variables only** (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`, or `LDR_USERNAME`/`LDR_PASSWORD`). The script reads no config files. Use a dedicated LDR user (e.g. `openclaw_service`) for this skill.
 
 ### All configuration options
 
 - `LDR_BASE_URL` — LDR service URL (default: `http://127.0.0.1:5000`). All requests are pinned to this origin.
 - `LDR_LOGIN_URL` — Login page URL (default: `$LDR_BASE_URL/auth/login`). Must be same origin as `LDR_BASE_URL`.
-- `LDR_ALLOW_INSECURE_HTTP` — Set to `1` to permit plaintext `http://` to a non-local host (not recommended; `https://` is preferred for remote instances).
-- `LDR_CONFIG_DIR` — Directory containing the `.env` config file (default: `~/.config/local_deep_research/config`). Parsed as plain data; never executed.
+- `LDR_ALLOW_INSECURE_HTTP` — Set to `1` to permit plaintext `http://` to a non-loopback host, including LAN (development override with prominent warning; use `https://` instead).
 - `LDR_SERVICE_USER` or `LDR_USERNAME` — LDR account username (local auth only)
 - `LDR_SERVICE_PASSWORD` or `LDR_PASSWORD` — LDR account password (local auth only)
 - `LDR_DEFAULT_MODE` — Default research mode: `quick` (Quick Summary) or `detailed` (Detailed Report) (default: `detailed`)
@@ -246,7 +249,7 @@ Assistant: Research complete! Here's what I found:
 
 ### Authentication failures
 
-1. Ensure credentials are set via **env or local .env only** (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`), not in committed config.
+1. Ensure credentials are set via **environment variables** (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`), not in committed config.
 2. LDR uses form login with a CSRF token (not Basic Auth). The script GETs the login page, extracts the CSRF token, then POSTs the login form. If LDR uses a different login path or field names, set `LDR_LOGIN_URL` to that path — it must stay on the same origin (scheme + host + port) as `LDR_BASE_URL`.
 3. Test: run the script with credentials set and check for "Login successful"; or open `LDR_LOGIN_URL` in a browser and sign in there to verify LDR is up.
 
