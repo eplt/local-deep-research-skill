@@ -2,7 +2,7 @@
 
 > Multi-cycle deep research using a **locally-hosted** Local Deep Research (LDR) service for OpenClaw / ClawHub. Use this skill when you need comprehensive research with citations, literature reviews, competitive intelligence, or exhaustive web search with iterative question generation.
 
-**Triggers:** "deep research", "research this topic", "comprehensive analysis with sources", "literature review", "investigate [topic]", or when local LDR is preferred over cloud research.
+**Triggers:** explicit requests to run deep research through your local LDR instance — e.g. "deep research [topic] via LDR", "run an LDR job on [topic]", "literature review using my local LDR". Not for simple web lookups, quick factual questions, or brief summaries that don't need the LDR service.
 
 ---
 
@@ -18,7 +18,7 @@ This repository is the **OpenClaw / ClawHub skill** that lets your OpenClaw agen
 
 - **Required**: `curl` and `jq` must be installed. The skill declares these in its manifest (`requires.bins`).
 - **Environment / credentials**: The skill expects `LDR_BASE_URL` (default `http://127.0.0.1:5000`) and, if your LDR uses auth, `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`). These are declared in the skill manifest (`requires.env` / `primaryEnv`). Set them via your environment or a local `.env` file only; do not commit secrets.
-- **Trust**: Only point `LDR_BASE_URL` at an LDR instance you control (e.g. localhost). The script sources `~/.config/local_deep_research/config/.env` if present—verify that file’s contents and do not put unrelated secrets there.
+- **Trust**: Only point `LDR_BASE_URL` at an LDR instance you control (e.g. localhost). All requests are pinned to that origin: the login URL must be same-origin, redirects are never followed, and plaintext `http://` is refused for non-local hosts. If `~/.config/local_deep_research/config/.env` exists it is **parsed as plain data** (only `LDR_*=value` lines; never sourced or executed), but still keep it private and free of unrelated secrets.
 - **Optional**: Review `scripts/ldr-research.sh`; for higher assurance, run the skill in an isolated environment with network restricted to your LDR host.
 
 ---
@@ -48,11 +48,12 @@ This repository is the **OpenClaw / ClawHub skill** that lets your OpenClaw agen
 
 ---
 
-## Credentials (local-only)
+## Credentials (sent only to your LDR instance)
 
-LDR uses **session-cookie authentication with CSRF protection** (not HTTP Basic Auth). The script performs a proper login flow: fetches the login page for a session cookie and CSRF token, then POSTs the login form. Your username and password are used **only** to create that session with **your local** LDR instance (and for LDR’s per-user encrypted results).
+LDR uses **form-based login with a CSRF token** (not HTTP Basic Auth). The script fetches the login page for a CSRF token and a short-lived login token, then POSTs the login form once. Your username and password are used **only** to log in to **your own** LDR instance (and for LDR’s per-user encrypted results).
 
-- **They are not transmitted** to any third party or to ClawHub/GitHub — only to your own LDR instance (e.g. on localhost).
+- Credentials go **only** to the origin in `LDR_BASE_URL` — never to a third party, ClawHub, or GitHub. The script never follows redirects, and the login URL must share the same origin as `LDR_BASE_URL`, so credentials cannot be carried off to another host.
+- The auth token lives in a temporary cookie jar that is deleted when the script exits; nothing auth-related is persisted.
 - **Do not** put credentials in the skill config file or commit them to git.
 
 ### Recommended: environment variables or LDR’s `.env`
@@ -64,7 +65,7 @@ LDR uses **session-cookie authentication with CSRF protection** (not HTTP Basic 
   export LDR_SERVICE_PASSWORD="a-strong-password"
   ```
 - **Option B — LDR config directory**  
-  LDR can load `~/.config/local_deep_research/config/.env`. This script will source that file if it exists, so you can keep one local file for LDR and this skill. Ensure that path is **not** in git (e.g. in `.gitignore` if you ever copy it into a project).
+  LDR keeps its own config at `~/.config/local_deep_research/config/.env`. This script reads that file **as plain data** if it exists (only simple `LDR_*=value` lines are accepted — the file is never sourced or executed, so shell code in it cannot run), letting you keep one local file for LDR and this skill. Ensure that path is **not** in git (e.g. in `.gitignore` if you ever copy it into a project) and contains no unrelated secrets.
 - **Option C — Project `.env`**  
   If you use a project-level `.env`, add it to `.gitignore` and never commit it.
 
@@ -78,11 +79,12 @@ See `env.example` for variable names. Do **not** commit real credentials.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `LDR_BASE_URL` | LDR service URL | `http://127.0.0.1:5000` |
-| `LDR_LOGIN_URL` | Login page URL (session + CSRF) | `$LDR_BASE_URL/auth/login` |
+| `LDR_BASE_URL` | LDR service URL (all requests pinned to this origin) | `http://127.0.0.1:5000` |
+| `LDR_LOGIN_URL` | Login page URL — must be same origin as `LDR_BASE_URL` | `$LDR_BASE_URL/auth/login` |
+| `LDR_ALLOW_INSECURE_HTTP` | `1` = allow plaintext `http://` to a non-local host (not recommended) | — |
 | `LDR_SERVICE_USER` | LDR account username (local auth only) | — |
 | `LDR_SERVICE_PASSWORD` | LDR account password (local auth only) | — |
-| `LDR_CONFIG_DIR` | Directory containing `.env` to source | `~/.config/local_deep_research/config` |
+| `LDR_CONFIG_DIR` | Directory containing `.env`, parsed as data (never executed) | `~/.config/local_deep_research/config` |
 | `LDR_DEFAULT_MODE` | Research mode: `quick` (Quick Summary) or `detailed` (Detailed Report) | `detailed` |
 | `LDR_DEFAULT_LANGUAGE` | Default output language for report/summary (e.g. `en`, `es`, `fr`, `de`, `zh`, `ja`) | — |
 | `LDR_DEFAULT_SEARCH_TOOL` | Search tool: `searxng`, `auto`, `local_all` | `auto` |
@@ -130,7 +132,7 @@ local-deep-research-skill/
   Check `LDR_BASE_URL` and that LDR is running: `curl "$LDR_BASE_URL/health"`.
 
 - **Authentication failures**  
-  LDR uses **session + CSRF**, not Basic Auth. Ensure `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) are set via env or a local `.env` that is **not** committed. Run the script and look for "Login successful"; or open `LDR_LOGIN_URL` in a browser to confirm LDR’s login page works.
+  LDR uses form login with a CSRF token, not Basic Auth. Ensure `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) are set via env or a local `.env` that is **not** committed. Run the script and look for "Login successful"; or open `LDR_LOGIN_URL` in a browser to confirm LDR’s login page works. Remember `LDR_LOGIN_URL` must stay on the same origin as `LDR_BASE_URL`.
 
 - **Research stuck**  
   Check LDR logs and service health; consider timeout/restart if there’s no progress for a long time.
@@ -140,7 +142,7 @@ local-deep-research-skill/
 ## Publishing (ClawHub / GitHub)
 
 - **ClawHub:** From the skill root, run  
-  `clawhub publish . --slug local-deep-research --name "Local Deep Research" --version 1.0.0 --tags latest`  
+  `clawhub publish . --slug local-deep-research --name "Local Deep Research" --version 1.0.3 --tags latest`  
   (Requires `clawhub login` first.)
 - **GitHub:** Ensure `.gitignore` is in place so `.env` and secrets are never committed. Clone or fork the repo as usual.
 
