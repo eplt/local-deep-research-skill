@@ -29,3 +29,6 @@ temp/
 local.conf
 *.local.yaml
 *.local.yml
+
+# Security audit exports kept out of the published bundle (clawhub publish does not honor .clawignore for directories)
+*-security-audit/

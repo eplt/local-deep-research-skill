@@ -63,7 +63,7 @@ Export them in your shell, a shell profile, or the OpenClaw runtime environment:
 export LDR_SERVICE_USER="openclaw_service"
 export LDR_SERVICE_PASSWORD="a-strong-password"
 ```
-The script reads **only** environment variables — no config files, keychains, or credential stores are accessed.
+The script reads **only** environment variables — it opens no option files and writes nothing to disk.
 
 Use a **dedicated LDR user** (e.g. `openclaw_service`) for this skill so you can rotate that account without affecting your personal LDR login.
 
@@ -137,7 +137,8 @@ local-deep-research-skill/
 ## Publishing (ClawHub / GitHub)
 
 - **ClawHub:** From the skill root, run  
-  `clawhub publish . --slug local-deep-research --name "Local Deep Research" --version 1.0.4 --tags latest`  
+  `clawhub publish <staged-clean-copy> --slug local-deep-research --name "Local Deep Research" --version 1.0.5 --tags latest`  
+  (Publish from a clean checkout or `git archive` extract — ClawHub bundles every file in the folder it is given; `.clawignore` directory rules are not honored by the CLI.)
   (Requires `clawhub login` first.)
 - **GitHub:** Ensure `.gitignore` is in place so secrets are never committed. Clone or fork the repo as usual.
 

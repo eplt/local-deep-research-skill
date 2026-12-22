@@ -12,8 +12,10 @@
 # Actions: start_research, get_status, get_result, poll_until_complete
 #
 # Configuration comes from environment variables only. This script reads no
-# config files, stores no secrets on disk, and persists nothing: the auth
-# cookie jar is a temp file deleted on exit.
+# files, stores no secrets on disk, and persists nothing: the auth cookie jar
+# is a temp file deleted on exit. It also isolates curl from user config files
+# (CURL_HOME / XDG_CONFIG_HOME point at an empty temp dir) so no hidden
+# per-user curl options can alter the requests below.
 #
 # Network policy, enforced before any request:
 #   - Every request is pinned to the origin of LDR_BASE_URL; LDR_LOGIN_URL
@@ -144,7 +146,15 @@ RETRY_DELAY="${RETRY_DELAY:-2}"
 
 # Ephemeral cookie jar for this run only; removed on exit.
 COOKIE_JAR=$(mktemp)
-trap 'rm -f "$COOKIE_JAR"' EXIT
+# Neutralize curl's automatic config-file loading: without this, a user-level
+# ~/.curlrc or XDG curl/curlrc could silently add options (proxy, redirects,
+# extra headers) that bypass the network restrictions enforced above. curl
+# reads $CURL_HOME/.curlrc and $XDG_CONFIG_HOME/curl/curlrc, so both are
+# pointed at a fresh empty temp dir containing no config files.
+CURL_GUARD_DIR=$(mktemp -d)
+trap 'rm -f "$COOKIE_JAR"; rm -rf "$CURL_GUARD_DIR"' EXIT
+export CURL_HOME="$CURL_GUARD_DIR"
+export XDG_CONFIG_HOME="$CURL_GUARD_DIR"
 CSRF_TOKEN=""
 
 # ---------------------------------------------------------------------------
