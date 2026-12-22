@@ -152,7 +152,11 @@ COOKIE_JAR=$(mktemp)
 # reads $CURL_HOME/.curlrc and $XDG_CONFIG_HOME/curl/curlrc, so both are
 # pointed at a fresh empty temp dir containing no config files.
 CURL_GUARD_DIR=$(mktemp -d)
-trap 'rm -f "$COOKIE_JAR"; rm -rf "$CURL_GUARD_DIR"' EXIT
+cleanup_run_files() {
+    rm -f "$COOKIE_JAR"
+    rm -rf "$CURL_GUARD_DIR"
+}
+trap cleanup_run_files EXIT
 export CURL_HOME="$CURL_GUARD_DIR"
 export XDG_CONFIG_HOME="$CURL_GUARD_DIR"
 CSRF_TOKEN=""
