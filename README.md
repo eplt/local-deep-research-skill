@@ -120,22 +120,23 @@ local-deep-research-skill/
 │   └── examples.md     # Usage examples
 ├── scripts/
 │   └── ldr-research.sh # CLI for start/status/result/poll/cancel/list
-└── tests/              # Development-only (not shipped in the ClawHub bundle)
-    ├── mock_ldr.py     # Mock LDR server for both API generations
-    └── run_tests.sh    # Behavioral test suite — run before publishing
+└── tests/              # Dev-only suite in the source repo; intentionally not part of the published bundle
 ```
 
-Run the test suite locally:
+From the source repo, run the test suite before publishing (it spawns local mock servers only; see the `tests/` directory in the repo):
 
 ```bash
-tests/run_tests.sh   # 36 assertions: e2e both API generations, guards, curl isolation
+./tests/run_tests.sh   # 36 assertions: e2e both API generations, guards, curl isolation
 ```
 
-Publish from a clean stage so `tests/` (and anything else untracked) never ships:
+Publish from an ephemeral staging dir built straight from git, so nothing
+untracked ships in the bundle. `mktemp -d` creates a fresh private directory
+(each run gets its own; no cleanup command is needed):
 
 ```bash
-rm -rf /tmp/ldr-stage && mkdir -p /tmp/ldr-stage
-git archive HEAD README.md SKILL.md LICENSE env.example references scripts | tar -x -C /tmp/ldr-stage
+STAGE=$(mktemp -d)
+git archive HEAD README.md SKILL.md LICENSE env.example references scripts | tar -x -C "$STAGE"
+npx clawhub@latest publish "$STAGE" --slug local-deep-research --name "Local Deep Research" --version <next> --tags latest
 ```
 
 ---

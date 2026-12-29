@@ -1,7 +1,7 @@
 ---
 name: local-deep-research
 description: Multi-cycle deep research through the user's own self-hosted LDR (Local Deep Research) web service. Use only when the user explicitly wants research run through their local LDR instance, e.g. "deep research [topic] via LDR", "run an LDR job on [topic]", "literature review using my local LDR", or "detailed cited report via local deep research". Requires a user-controlled LDR service at LDR_BASE_URL. Do NOT use for simple web lookups, quick factual questions, brief summaries, or research that does not need the local LDR service.
-version: 1.1.0
+version: 1.1.1
 homepage: https://github.com/eplt/local-deep-research-skill
 allowed-tools:
   - Bash
@@ -216,6 +216,15 @@ unknown body keys (language then falls back to LDR settings).
 
 ## Orchestration Pattern
 
+### Before starting a job (authorization)
+
+Only call `start_research` when the user has **explicitly** asked for
+LDR/deep research (see the trigger scope above). Jobs run for minutes and can
+consume LLM + search provider capacity on the user's LDR instance. If the
+request is ambiguous ("look into X", "what's new in Y"), ask first whether
+they want a full LDR deep-research run or a quick lookup, and wait for a
+clear yes before submitting. Listing this skill as available is not consent.
+
 ### One-shot (wait for completion)
 
 For interactive sessions where the user can wait:
@@ -264,14 +273,14 @@ After research completes:
 ## Example Session
 
 ```
-User: "Research the latest developments in quantum computing"
+User: "Run a deep research job on quantum computing via my local LDR"
 
-Assistant: Starting deep research with LDR...
+Assistant: That will use your LDR instance for ~5-10 minutes and may consume
+LLM/search capacity. Proceeding with a Detailed Report — say stop anytime.
 → start_research(query="latest developments in quantum computing", mode="detailed")
 → Returns: research_id="abc-123", status="queued"
 
-Assistant: Research started (ID: abc-123). This will take ~5-10 minutes.
-I'll check the progress and let you know when it's complete.
+Assistant: Research started (ID: abc-123). Polling progress now.
 
 [After polling...]
 
