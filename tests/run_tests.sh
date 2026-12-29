@@ -133,12 +133,14 @@ assert_exit1 "$rc" "invalid --mode refused"
 
 echo "== curl config isolation =="
 POISON="$TMPD/poisonhome"
-mkdir -p "$POISON"
+mkdir -p "$POISON/.config/curl"
 printf 'verbose\n' > "$POISON/.curlrc"
+printf 'verbose\n' > "$POISON/.config/curl/curlrc"   # XDG path derived from HOME
 out=$(HOME="$POISON" bash "$SCRIPT" get_status --research_id r-42 2>&1)
 rc=$?
-assert_exit0 "$rc" "script works with poisoned HOME/.curlrc"
-assert_lacks "user curlrc ignored (no verbose)" "Trying 127" "$out"
+assert_exit0 "$rc" "script works with fully poisoned HOME"
+assert_lacks "user curlrc ignored (no verbose, .curlrc vector)" "Trying 127" "$out"
+assert_lacks "XDG curlrc ignored (no verbose, .config/curl/curlrc vector)" "Connected to" "$out"
 HOME="$POISON" curl -s http://127.0.0.1:1/ >/dev/null 2>"$TMPD/poison_check" || true
 assert_has "poison would affect plain curl" "Trying" "$(cat "$TMPD/poison_check")"
 
