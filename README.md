@@ -83,6 +83,7 @@ See `env.example` for variable names. Do **not** commit real credentials.
 | `LDR_DEFAULT_MODE` | Research mode: `quick` (Quick Summary) or `detailed` (Detailed Report) | `detailed` |
 | `LDR_DEFAULT_LANGUAGE` | Default output language for report/summary (e.g. `en`, `es`, `fr`, `de`, `zh`, `ja`) | — |
 | `LDR_DEFAULT_SEARCH_TOOL` | Search tool: `searxng`, `auto`, `local_all` | `auto` |
+| `LDR_API_STYLE` | Web API layout: `auto` / `classic` (LDR ≤ 1.10) / `v2` (LDR ≥ 2.0) | `auto` |
 
 **Research modes:** Use `quick` for a short summary (faster); use `detailed` for a full report with full citations. You can override the output language per run with `--language` (e.g. `--language es` for Spanish).
 
@@ -100,6 +101,8 @@ The skill exposes these actions via `scripts/ldr-research.sh`:
 | `get_status` | Check job status by `research_id`. |
 | `get_result` | Fetch the full report when completed. |
 | `poll_until_complete` | Block until the job completes or times out. |
+| `cancel_research` | Request termination of a queued/running job. |
+| `list_research` | List recent jobs from LDR history. |
 
 See **SKILL.md** for input/output schemas and orchestration patterns.
 
@@ -115,8 +118,24 @@ local-deep-research-skill/
 ├── references/
 │   ├── api.md          # LDR API reference
 │   └── examples.md     # Usage examples
-└── scripts/
-    └── ldr-research.sh # CLI for start_research, get_status, get_result, poll_until_complete
+├── scripts/
+│   └── ldr-research.sh # CLI for start/status/result/poll/cancel/list
+└── tests/              # Development-only (not shipped in the ClawHub bundle)
+    ├── mock_ldr.py     # Mock LDR server for both API generations
+    └── run_tests.sh    # Behavioral test suite — run before publishing
+```
+
+Run the test suite locally:
+
+```bash
+tests/run_tests.sh   # 36 assertions: e2e both API generations, guards, curl isolation
+```
+
+Publish from a clean stage so `tests/` (and anything else untracked) never ships:
+
+```bash
+rm -rf /tmp/ldr-stage && mkdir -p /tmp/ldr-stage
+git archive HEAD README.md SKILL.md LICENSE env.example references scripts | tar -x -C /tmp/ldr-stage
 ```
 
 ---
@@ -137,7 +156,7 @@ local-deep-research-skill/
 ## Publishing (ClawHub / GitHub)
 
 - **ClawHub:** From the skill root, run  
-  `clawhub publish <staged-clean-copy> --slug local-deep-research --name "Local Deep Research" --version 1.0.5 --tags latest`  
+  `clawhub publish <staged-clean-copy> --slug local-deep-research --name "Local Deep Research" --version 1.1.0 --tags latest`  
   (Publish from a clean checkout or `git archive` extract — ClawHub bundles every file in the folder it is given; `.clawignore` directory rules are not honored by the CLI.)
   (Requires `clawhub login` first.)
 - **GitHub:** Ensure `.gitignore` is in place so secrets are never committed. Clone or fork the repo as usual.
